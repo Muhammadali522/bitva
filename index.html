@@ -192,15 +192,23 @@
   .report{margin:auto;width:min(1100px,100%);text-align:center}
   #end .big{font-size:48px;display:table;margin:0 auto}
   #end small{display:inline-block}
-  .podium{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:14px;padding:0;list-style:none;counter-reset:place}
-  .podium li{counter-increment:place;width:220px;background:#fff;border:2px solid var(--c);border-top-width:10px;padding:10px}
-  .podium li::before{content:counter(place) " место";display:block;color:var(--muted)}
-  .podium li:first-child{border-top-width:28px}
-  .podium b{display:block;font-size:40px;color:var(--c)}
-  .tables{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:16px;margin-top:20px}
-  .tables table{flex:1 1 230px;max-width:300px;background:#fff;border-collapse:collapse;border:2px solid var(--c)}
-  .tables caption{background:var(--c);color:#fff;font-weight:700;padding:8px}
-  .tables th,.tables td{border-top:1px solid var(--rule);padding:5px 6px}
+  .report{width:min(640px,100%)!important}
+  #end small{font-size:17px}
+  .totals{display:flex;gap:8px;margin:16px 0 0}
+  .totals div{flex:1;min-width:0;background:var(--c);color:#fff;border-radius:4px;padding:8px 4px}
+  .totals b{display:block;font-size:34px;line-height:1.1}
+  .totals span{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+  #stats h2{margin:22px 0 8px;font-size:22px}
+  .rating{list-style:none;margin:0;padding:0;background:#fff;border:2px solid var(--ink)}
+  .rating li{display:grid;grid-template-columns:44px 72px 1fr 44px;align-items:center;gap:8px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--rule);
+    background:linear-gradient(var(--c),var(--c)) left bottom/var(--w) 4px no-repeat}
+  .rating li:last-child{border-bottom:0}
+  .rating .place{font-weight:800;text-align:center;font-size:18px;color:var(--muted)}
+  .rating .num{font-weight:800;font-size:20px;color:var(--c)}
+  .rating b{font-size:22px;text-align:right}
+  .rating .top{padding-top:12px;padding-bottom:12px}
+  .rating .top .place{width:34px;height:34px;line-height:34px;justify-self:center;border-radius:50%;color:var(--ink)}
+  .rating .p1 .place{background:#ffd43b} .rating .p2 .place{background:#d3d9e6} .rating .p3 .place{background:#eab27c}
   .endActs{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:20px}
   #end .endActs .go{margin:0}
 
@@ -228,6 +236,7 @@
 
   @media (max-width:700px){ .tools{flex:1 1 100%;flex-wrap:nowrap} .tools button{flex:1;width:auto} }
   #end .big:empty{display:none}
+  .endActs{position:sticky;bottom:-24px;padding:10px 0;background:#fff;border-top:2px solid var(--ink)}
 </style>
 </head>
 <body>
@@ -246,11 +255,11 @@
     <div class="num"><span>Стен на каждой стороне</span>
       <div class="stepper"><button data-k="N" data-d="-1">−</button><output id="o-N">8</output><button data-k="N" data-d="1">+</button></div>
     </div>
-    <div class="num"><span>Таймер в центре, сек</span>
-      <div class="stepper"><button data-k="A" data-d="-1">−</button><output id="o-A">5</output><button data-k="A" data-d="1">+</button></div>
+    <div class="num"><span>Время на ответ (в центре), сек</span>
+      <div class="stepper"><button data-k="A" data-d="-1">−</button><output id="o-A">10</output><button data-k="A" data-d="1">+</button></div>
     </div>
-    <div class="num"><span>Время команды, сек</span>
-      <div class="stepper"><button data-k="T" data-d="-1">−</button><output id="o-T">10</output><button data-k="T" data-d="1">+</button></div>
+    <div class="num"><span>Время на вопрос (в углу), сек</span>
+      <div class="stepper"><button data-k="T" data-d="-1">−</button><output id="o-T">5</output><button data-k="T" data-d="1">+</button></div>
     </div>
     <button class="go" id="start">Распределить</button>
     <div id="err"></div>
@@ -274,10 +283,7 @@
 <div id="game">
   <div id="mid">
   <div id="boardWrap">
-    <div id="tt"><span id="ttn">10</span><i id="ttb"></i></div>
-    <button id="trash" title="Удалить территорию" aria-label="Удалить территорию">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>
-    </button>
+    <div id="tt"><span id="ttn">5</span><i id="ttb"></i></div>
     <svg id="board" viewBox="0 20 1000 960" preserveAspectRatio="xMidYMid meet">
       <g id="frame"></g>
       <g id="cells"></g>
@@ -425,7 +431,7 @@
   };
   renderSetup();
 
-  const cfg = {N:8, A:5, T:10}, lim = {N:[2,20], A:[1,60], T:[1,120]};
+  const cfg = {N:8, A:10, T:5}, lim = {N:[2,20], A:[1,60], T:[1,120]};
   document.querySelectorAll('.stepper button').forEach(b => b.onclick = () => {
     const k = b.dataset.k;
     cfg[k] = Math.max(lim[k][0], Math.min(lim[k][1], cfg[k] + +b.dataset.d));
@@ -480,7 +486,7 @@
     };
     tick(); ttHandle = setInterval(tick, 100);
   }
-  function pick(i){ if (over) return; remember(); active = i; delMode = false; newTurn(); refresh(); }
+  function pick(i){ if (over) return; remember(); active = i; newTurn(); refresh(); }
 
   /* ---- ход: active задаёт, target(active) отвечает ---- */
   let asker = null, chosen = null, stats = {}, pools = [];
@@ -493,7 +499,7 @@
   }
   function newTurn(){
     if (!alive(active)) active = living()[0];
-    chosen = null; asker = nextAsker(active); ttReset(false); ctStart();
+    chosen = null; asker = nextAsker(active); ctStop(); ttStart(active);
   }
   const stat = (t, n) => stats[t+':'+n] || (stats[t+':'+n] = {t, n, asked:0, right:0});
   // победитель раунда получает следующую клетку от своей столицы в сторону проигравшего
@@ -536,10 +542,10 @@
     if (asker !== null){
       const list = add('div', 'chips', undefined, first);
       teams[active].members.slice().sort((a,b) => a-b).forEach(n => {
-        const b = button(n === asker ? 'on' : '', n, () => { asker = n; pools[active] = (pools[active] || []).filter(x => x !== n); ctStart(); renderSide(); }, list);
+        const b = button(n === asker ? 'on' : '', n, () => { asker = n; pools[active] = (pools[active] || []).filter(x => x !== n); ctStop(); ttStart(active); renderSide(); }, list);
         b.setAttribute('aria-pressed', n === asker);
       });
-      button('sub', 'Случайный другой', () => { asker = nextAsker(active, asker); ctStart(); renderSide(); }, first);
+      button('sub', 'Случайный другой', () => { asker = nextAsker(active, asker); ctStop(); ttStart(active); renderSide(); }, first);
     }
     const second = section(to, 'Отвечает');
     const named = teams[to].members.length;
@@ -547,7 +553,7 @@
       add('p', '', 'Кто ответил?', second);
       const list = add('div', 'chips', undefined, second);
       teams[to].members.slice().sort((a,b) => a-b).forEach(n => {
-        const b = button(n === chosen ? 'on' : '', n, () => { chosen = n; ctStop(); ttStart(to); renderSide(); }, list);
+        const b = button(n === chosen ? 'on' : '', n, () => { chosen = n; ttReset(false); ctStart(); renderSide(); }, list);
         b.setAttribute('aria-pressed', n === chosen);
       });
     }
@@ -564,57 +570,43 @@
     $('endName').textContent = over ? teams[left[0]].name : '';
     $('endName').style.color = over ? teams[left[0]].color : '';
     $('back2').style.display = over ? 'none' : '';
-    const all = Object.values(stats), rank = (a,b) => b.right - a.right;
-    const who = x => x.n === '' ? 'вся команда' : '№ ' + x.n;
-    const best = all.filter(x => x.right && x.n !== '').sort(rank).slice(0,3);
-    const cell = (row, text, tag) => { const c = document.createElement(tag || 'td'); c.textContent = text; row.append(c); return c; };
-    if (best.length){
-      const podium = document.createElement('ol'); podium.className = 'podium';
-      best.forEach(x => {
-        const li = document.createElement('li'); li.style.setProperty('--c', teams[x.t].color);
-        li.innerHTML = '<b></b><span></span>';
-        li.querySelector('b').textContent = who(x);
-        li.querySelector('span').textContent = teams[x.t].name + ', верных: ' + x.right;
-        podium.append(li);
+    const add = (parent, tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      parent.append(e); return e;
+    };
+    // все участники всех команд; команда без номеров — одной строкой
+    const everyone = order.flatMap(t => (teams[t].members.length ? teams[t].members : ['']).map(n => ({t, n, right:(stats[t+':'+n] || {}).right || 0})));
+    everyone.sort((a,b) => b.right - a.right || a.n - b.n);
+    const totals = add(box, 'div', 'totals');
+    order.map(t => ({t, sum:everyone.filter(x => x.t === t).reduce((n,x) => n + x.right, 0)}))
+      .sort((a,b) => b.sum - a.sum)
+      .forEach(({t,sum}) => {
+        const card = add(totals, 'div'); card.style.setProperty('--c', teams[t].color);
+        add(card, 'b', '', sum); add(card, 'span', '', teams[t].name);
       });
-      box.append(podium);
-    } else {
-      const empty = document.createElement('p'); empty.textContent = 'Пока нет ни одного верного ответа.'; box.append(empty);
-    }
-    const tables = document.createElement('div'); tables.className = 'tables';
-    order.forEach(t => {
-      const table = document.createElement('table'); table.style.setProperty('--c', teams[t].color);
-      const sum = k => all.filter(x => x.t === t).reduce((n,x) => n + x[k], 0);
-      table.createCaption().textContent = teams[t].name + ': ' + sum('right') + ' верно';
-      const head = table.insertRow(); ['Номер','Верно','Задавал'].forEach(h => cell(head, h, 'th'));
-      const mine = teams[t].members.length ? teams[t].members.map(n => stats[t+':'+n] || {n, asked:0, right:0}) : all.filter(x => x.t === t);
-      mine.slice().sort((a,b) => rank(a,b) || a.n - b.n).forEach(x => {
-        const row = table.insertRow(); [who(x), x.right, x.asked].forEach(v => cell(row, v));
-      });
-      tables.append(table);
+    add(box, 'h2', '', 'Рейтинг участников');
+    const list = add(box, 'ol', 'rating'), top = everyone[0] ? everyone[0].right : 0;
+    let place = 0, prev = null;
+    everyone.forEach((x,i) => {
+      // одинаковый результат — одно место
+      if (x.right !== prev){ place = i+1; prev = x.right; }
+      const li = add(list, 'li', x.right && place <= 3 ? 'top p' + place : '');
+      li.style.setProperty('--c', teams[x.t].color);
+      li.style.setProperty('--w', (top ? 100 * x.right / top : 0) + '%');
+      add(li, 'span', 'place', x.right ? place : '—');
+      add(li, 'span', 'num', x.n === '' ? 'все' : '№ ' + x.n);
+      add(li, 'span', 'team-name', teams[x.t].name);
+      add(li, 'b', '', x.right);
     });
-    box.append(tables);
     $('end').classList.add('show');
+    $('end').scrollTop = 0;
   }
   $('results').onclick = showResults;
   $('back2').onclick = () => $('end').classList.remove('show');
 
   /* ---- корзина: удалить территорию с краю ---- */
-  let delMode = false;
-  $('trash').onclick = () => { delMode = !delMode; refresh(); };
-  function canDelete(i){
-    const n = nodes[i];
-    if (over || n.kind !== 'c' || n.owner === null) return false;
-    return neighbors(i).some(j => nodes[j].owner !== n.owner);
-  }
-  function del(i){
-    if (!canDelete(i)) return;
-    remember();
-    const n = nodes[i];
-    n.owner = null; paint(n, false);
-    refresh();
-  }
-
   const remember = () => history.push({owners:nodes.map(n => n.owner), active, asker, chosen, stats:JSON.stringify(stats)});
 
   /* ---- жеребьёвка: места на поле, направление и очередь кнопок ---- */
@@ -726,7 +718,7 @@
     Захваченную чужую столицу можно отбить, как обычную клетку.
   */
   function start(){
-    nodes = []; history = []; over = false; active = order[0]; delMode = false; unsure(); ttReset(false); ctStop(); clearTimeout(endTimer); $('end').classList.remove('show');
+    nodes = []; history = []; over = false; active = order[0]; unsure(); ttReset(false); ctStop(); clearTimeout(endTimer); $('end').classList.remove('show');
     geometry(teams.length);
     for (let s = 0; s < teams.length; s++){
       nodes.push({kind:'v', team:s, owner:s});
@@ -785,7 +777,7 @@
         n.mid = at(n.side, a+step/2, D/2);
         const angle = Math.atan2(S.u.y, S.u.x) * 180 / Math.PI;
         n.wall = stoneWall($('walls'), n.mid, angle, Math.max(10, Math.min(30, step*.46)), D - 20);
-        n.poly.addEventListener('pointerdown', () => { if (delMode) del(n.idx); });
+        
       } else {
         const s = n.team, prev = (s+total-1) % total, P = V[s];
         n.poly = el('polygon',{points:pts([at(prev, sides[prev].len-M, 0), P, at(s,M,0), W[s]]),class:'cell'},$('cells'));
@@ -873,10 +865,8 @@
     arrows();
     nodes.forEach(n => {
       const can = false;
-      const rm = delMode && canDelete(n.idx);
       n.poly.classList.toggle('can', can);
-      n.poly.classList.toggle('del', rm);
-      if (can || rm) $('cells').appendChild(n.poly); // рамка поверх соседей
+      if (can) $('cells').appendChild(n.poly); // рамка поверх соседей
       if (n.kind === 'v'){
         const home = n.owner === n.team, color = teams[n.owner].color;
         n.vc.setAttribute('fill', home ? '#fff' : color);
@@ -889,7 +879,6 @@
       }
     });
     $('board').style.setProperty('--ac', teams[active].color);
-    $('trash').classList.toggle('on', delMode);
     renderTeams();
     renderSide();
   }
@@ -906,8 +895,7 @@
       b.className = 'team' + (i === active ? ' active' : '') + (dead ? ' out' : '');
       b.style.setProperty('--c', t.color);
       b.innerHTML = '<span class="who"><span class="nm"></span><span class="ask-to"></span></span><span class="sc"></span>';
-      const to = target(i);
-      b.querySelector('.ask-to').textContent = dead ? 'выбыла' : to === null ? '' : 'задаёт: ' + teams[to].name;
+      b.querySelector('.ask-to').textContent = dead ? 'выбыла' : '';
       const nm = b.querySelector('.nm'); nm.textContent = t.name; nm.style.color = t.color;
       b.querySelector('.sc').textContent = count(i);
       b.onclick = () => { if (!dead) pick(i); };
@@ -957,7 +945,6 @@
     if (e.target.tagName === 'INPUT' || !teams.length || !$('setup').classList.contains('hide') || $('draw').classList.contains('show') || $('end').classList.contains('show')) return;
     const k = order[+e.key - 1]; // цифра = номер кнопки снизу
     if (k !== undefined && alive(k)) pick(k);
-    if (e.key === 'Escape' && delMode){ delMode = false; refresh(); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); }
   });
 })();
