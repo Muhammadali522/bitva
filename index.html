@@ -199,6 +199,12 @@
   .totals b{display:block;font-size:34px;line-height:1.1}
   .totals span{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
   #stats h2{margin:22px 0 8px;font-size:22px}
+  #stats table.summary{width:100%;border-collapse:collapse;background:#fff;border:2px solid var(--ink);margin-bottom:24px;font-size:15px}
+  #stats table.summary th,#stats table.summary td{padding:8px 12px;border-bottom:1px solid var(--rule);text-align:left}
+  #stats table.summary th{font-size:13px;color:var(--muted);background:#f4f6fb}
+  #stats table.summary td:first-child{font-weight:800;color:var(--c)}
+  #stats table.summary th:nth-child(n+3),#stats table.summary td:nth-child(n+3){text-align:center;font-weight:800;font-size:17px}
+  #stats table.summary tr:last-child td{border-bottom:0}
   .rating{list-style:none;margin:0;padding:0;background:#fff;border:2px solid var(--ink)}
   .rating li{display:grid;grid-template-columns:44px 72px 1fr 44px;align-items:center;gap:8px;padding:8px 12px;text-align:left;border-bottom:1px solid var(--rule);
     background:linear-gradient(var(--c),var(--c)) left bottom/var(--w) 4px no-repeat}
@@ -577,8 +583,10 @@
       parent.append(e); return e;
     };
     // все участники всех команд; команда без номеров — одной строкой
-    const everyone = order.flatMap(t => (teams[t].members.length ? teams[t].members : ['']).map(n => ({t, n, right:(stats[t+':'+n] || {}).right || 0})));
-    everyone.sort((a,b) => b.right - a.right || a.n - b.n);
+    const everyone = order.flatMap(t => (teams[t].members.length ? teams[t].members.slice().sort((a,b) => a-b) : ['']).map(n => {
+      const s = stats[t+':'+n] || {};
+      return {t, n, asked:s.asked || 0, right:s.right || 0};
+    }));
     const totals = add(box, 'div', 'totals');
     order.map(t => ({t, sum:everyone.filter(x => x.t === t).reduce((n,x) => n + x.right, 0)}))
       .sort((a,b) => b.sum - a.sum)
@@ -586,19 +594,38 @@
         const card = add(totals, 'div'); card.style.setProperty('--c', teams[t].color);
         add(card, 'b', '', sum); add(card, 'span', '', teams[t].name);
       });
-    add(box, 'h2', '', 'Рейтинг участников');
-    const list = add(box, 'ol', 'rating'), top = everyone[0] ? everyone[0].right : 0;
-    let place = 0, prev = null;
-    everyone.forEach((x,i) => {
-      // одинаковый результат — одно место
-      if (x.right !== prev){ place = i+1; prev = x.right; }
-      const li = add(list, 'li', x.right && place <= 3 ? 'top p' + place : '');
-      li.style.setProperty('--c', teams[x.t].color);
-      li.style.setProperty('--w', (top ? 100 * x.right / top : 0) + '%');
-      add(li, 'span', 'place', x.right ? place : '—');
-      add(li, 'span', 'num', x.n === '' ? 'все' : '№ ' + x.n);
-      add(li, 'span', 'team-name', teams[x.t].name);
-      add(li, 'b', '', x.right);
+    // рейтинг по одному показателю: key — 'asked' (задавал) или 'right' (верно ответил)
+    const rank = (key, title) => {
+      add(box, 'h2', '', title);
+      const sorted = everyone.slice().sort((a,b) => b[key] - a[key] || a.n - b.n);
+      const list = add(box, 'ol', 'rating'), top = sorted[0] ? sorted[0][key] : 0;
+      let place = 0, prev = null;
+      sorted.forEach((x,i) => {
+        // одинаковый результат — одно место
+        if (x[key] !== prev){ place = i+1; prev = x[key]; }
+        const li = add(list, 'li', x[key] && place <= 3 ? 'top p' + place : '');
+        li.style.setProperty('--c', teams[x.t].color);
+        li.style.setProperty('--w', (top ? 100 * x[key] / top : 0) + '%');
+        add(li, 'span', 'place', x[key] ? place : '—');
+        add(li, 'span', 'num', x.n === '' ? 'все' : '№ ' + x.n);
+        add(li, 'span', 'team-name', teams[x.t].name);
+        add(li, 'b', '', x[key]);
+      });
+    };
+    rank('asked', 'Рейтинг: кто задавал вопросы');
+    rank('right', 'Рейтинг: кто правильно ответил');
+    // итоговая таблица по всем номерам
+    add(box, 'h2', '', 'Итого по номерам');
+    const table = add(box, 'table', 'summary');
+    const head = add(table, 'tr');
+    ['Номер', 'Команда', 'Задал вопросов', 'Верных ответов'].forEach(h => add(head, 'th', '', h));
+    everyone.forEach(x => {
+      const tr = add(table, 'tr');
+      tr.style.setProperty('--c', teams[x.t].color);
+      add(tr, 'td', '', x.n === '' ? 'все' : '№ ' + x.n);
+      add(tr, 'td', '', teams[x.t].name);
+      add(tr, 'td', '', x.asked);
+      add(tr, 'td', '', x.right);
     });
     $('end').classList.add('show');
     $('end').scrollTop = 0;
